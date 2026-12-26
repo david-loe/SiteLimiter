@@ -55,6 +55,8 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // StateCodecTest needs a real JSON parser on the JVM because android.jar only provides stubs.
+    testImplementation("org.json:json:20250517")
     implementation("androidx.core:core:1.19.1")
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")

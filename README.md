@@ -118,6 +118,12 @@ fork’s hard limits or other changes:
 | Deleting a rule clears its usage/snooze/off | yes |
 | Browser enumeration | exactly 4 real browsers, no junk link handlers |
 | Coexists with another accessibility service | yes, ran alongside a password manager |
+| Upgrade migrates old storage to `state_v2` | rules and today's usage kept; expired snooze and stale off-day dropped |
+| Service survives the upgrade | stays enabled and bound, no crash |
+| "Fine, close it" | goes Home; reopening the browser shows `about:blank`, not the blocked page |
+| Hard limit at its budget | locks at once; delete becomes "Schedule delete" |
+| Loosening a locked hard limit | queued as a scheduled change; the rule stays hard |
+| Hard-limit block screen | no "…or keep going"; Back goes Home |
 
 Chrome showing the full URL rather than an elided domain is what exposed the
 userinfo-parsing bug now covered by `HostParsingTest`.
@@ -127,6 +133,8 @@ userinfo-parsing bug now covered by `HostParsingTest`.
 - **Device coverage.** Historical upstream checks used a Galaxy S24+ with Brave
   and Chrome. This fork still needs device checks for service lifecycle, screen
   locking, overlapping hard limits and settings changes at the reset boundary.
+- **Each block leaves a blank tab.** "Fine, close it" opens a new `about:blank` tab
+  and the blocked tab stays open behind it, so tabs accumulate.
 - **Scrolled-away toolbar.** When Chromium hides the toolbar on scroll, the URL bar
   leaves the accessibility tree and the app keeps counting the last known host. If
   you navigate elsewhere while scrolled down, time is misattributed until the
@@ -161,8 +169,13 @@ The service subscribes only to selected browser packages. An empty selection doe
 | `UrlWatcherService.kt` | Accessibility service: URL extraction, time accounting, blocking |
 | `HostTracker.kt` | Browser-scoped host state and usage-clock observations |
 | `UrlSampler.kt` | Throttled content events and unconditional timer samples |
+| `LimitPolicy.kt` | All enforcement decisions: matching, blocking, hard-limit locks, scheduled changes |
+| `BudgetLogic.kt` | Budget day boundaries and the usage clock |
+| `PrivacyLog.kt` | Logging that emits only fixed event names and code locations |
 | `Browsers.kt` | Browser packages, per-browser URL-bar IDs, host parsing |
-| `Prefs.kt` | All persistence: rules, usage, snoozes, day boundary |
+| `Prefs.kt` | Facade over the shared state store; migration from, and mirroring to, the legacy keys |
+| `StateStore.kt` | The one in-memory copy of limit state; batches usage writes (at most 30 s of counted time can be lost if the process is killed) |
+| `StateCodec.kt` | Lenient JSON encoding of the state, so one bad value cannot lose every rule |
 | `BlockActivity.kt` | The wall, with snooze / off-for-today |
 | `MainActivity.kt` | Setup, limits, browser selection |
 
